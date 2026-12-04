@@ -15,6 +15,7 @@
 @implementation CXLockViewController
 
 -(void)viewDidLoad{
+    [super viewDidLoad];
     self.view.backgroundColor = [UIColor lightGrayColor];
     
     CXLockView *lockView = [[CXLockView alloc] initWithFrame:CGRectMake(0, 0, deviceWidth, deviceWidth)];

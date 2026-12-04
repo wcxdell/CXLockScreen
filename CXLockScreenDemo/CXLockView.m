@@ -9,6 +9,7 @@
 #import "CXLockView.h"
 @interface CXLockView()
 @property (strong, nonatomic) NSMutableArray *buttonArray;
+@property (strong, nonatomic) NSMutableArray *gridButtons;
 @property (strong, nonatomic) NSMutableString *password;
 @end
 
@@ -31,6 +32,7 @@
 - (void) setup{
     self.backgroundColor = [UIColor clearColor];
     self.buttonArray = [NSMutableArray array];
+    self.gridButtons = [NSMutableArray array];
     [self setupButton];
 }
 
@@ -46,30 +48,32 @@
         button.adjustsImageWhenHighlighted = NO;
         button.userInteractionEnabled = NO;
         
+        [self.gridButtons addObject:button];
         [self addSubview:button];
         
     }
 }
 
 -(void)layoutSubviews{
+    [super layoutSubviews];
     int const col = 3;
     int const row = 3;
     
-    float width = 80.f;
-    float height = 80.f;
+    float width = MIN(80.f, MIN(self.bounds.size.width,self.bounds.size.height) / 4);
+    float height = width;
     
-    float margin = (self.frame.size.width - (col * width)) / (col + 1);
+    float margin = (self.bounds.size.width - (col * width)) / (col + 1);
     
     for (int jRow = 0; jRow < row; jRow++) {
         for (int iCol = 0; iCol < col; iCol++) {
-            UIButton * button = [self.subviews objectAtIndex:(iCol + jRow * col)];
+            UIButton * button = [self.gridButtons objectAtIndex:(iCol + jRow * col)];
             button.frame = CGRectMake(margin + iCol * (margin + width), margin + jRow * (margin + height), width, height);
         }
     }
 }
 
 - (UIButton *) getButtonFromPoint:(CGPoint) point{
-    for (UIButton *button in self.subviews) {
+    for (UIButton *button in self.gridButtons) {
         if (CGRectContainsPoint(button.frame, point)) {
             return button;
         }
@@ -78,29 +82,26 @@
 }
 
 - (void) reset{
-    for (UIButton *button in self.subviews) {
+    for (UIButton *button in self.gridButtons) {
         button.selected = NO;
     }
     [self.buttonArray removeAllObjects];
     
     [self setNeedsDisplay];
     
+    if (!self.password.length) return;
     if (self.mode == LockModeSet) {
         NSUserDefaults *user = [NSUserDefaults standardUserDefaults];
-        [user setObject:self.password forKey:@"password"];
+        [user setObject:[self.password copy] forKey:@"password"];
         if ([self.delegate respondsToSelector:@selector(setPasswordFinished)]) {
             [self.delegate setPasswordFinished];
         }
     }else if(self.mode == LockModeUnlock){
         NSUserDefaults *user = [NSUserDefaults standardUserDefaults];
         NSString * password = [user objectForKey:@"password"];
-        if ([password isEqualToString:self.password]) {
-            if ([self.delegate respondsToSelector:@selector(isPasswordMatch:)]) {
-                [self.delegate isPasswordMatch:YES];
-            }
-        }else{
-            NSLog(@"密码不匹配");
-        }
+        BOOL matches = [password isEqualToString:self.password];
+        if ([self.delegate respondsToSelector:@selector(isPasswordMatch:)]) [self.delegate isPasswordMatch:matches];
+
     }
 }
 
@@ -109,7 +110,7 @@
     for (UIButton *button in self.buttonArray) {
         [self.password appendString:[NSString stringWithFormat:@"%d",(int)button.tag]];
     }
-    NSLog(@"%@",self.password);
+
 }
 
 #pragma mark - touch
@@ -146,6 +147,11 @@
     [self reset];
 }
 
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    for (UIButton *button in self.gridButtons) button.selected = NO;
+    [self.buttonArray removeAllObjects]; self.password = nil; [self setNeedsDisplay];
+}
 
 -(void)drawRect:(CGRect)rect{
     UIBezierPath *path = [UIBezierPath bezierPath];

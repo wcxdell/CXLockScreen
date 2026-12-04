@@ -15,7 +15,7 @@ typedef NS_ENUM(NSUInteger,LockMode){
 
 @protocol CXLockViewDelegate <NSObject>
 - (void) setPasswordFinished;
-- (BOOL) isPasswordMatch:(BOOL)flag;
+- (void) isPasswordMatch:(BOOL)flag;
 @end
 
 @interface CXLockView : UIView
